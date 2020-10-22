@@ -1,10 +1,10 @@
 package messaging
 
 import (
-	"chat/api/types"
+	"chat/api/inputs"
 	"log"
 )
 
-func Send(message types.MessageInput) {
+func Send(message inputs.SendMessage) {
 	log.Printf("Got message: %+v", message)
 }
