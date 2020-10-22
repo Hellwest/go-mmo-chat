@@ -1,13 +1,12 @@
 package server
 
 import (
-	"fmt"
 	"log"
 	"net/http"
 )
 
 func Run() {
-	fmt.Println("Starting server")
+	log.Println("Starting server")
 
 	http.HandleFunc("/send", postHandler(sendMessage))
 
