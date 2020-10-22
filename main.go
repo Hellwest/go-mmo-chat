@@ -1,9 +1,9 @@
 package main
 
 import (
-	"os"
+	"chat/cmd"
 )
 
 func main() {
-	os.Exit(0)
+	cmd.Bootstrap()
 }
