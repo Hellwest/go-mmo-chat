@@ -26,10 +26,9 @@ func sendMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	parsedBody := inputs.SendMessage{
+	input := inputs.SendMessage{
 		Text: r.PostForm.Get("Text"),
 	}
 
-	messaging.Send(parsedBody)
-	fmt.Fprintf(w, "You sent: %+v", parsedBody)
+	fmt.Fprintf(w, "%+v", messaging.SendMessage(input))
 }
