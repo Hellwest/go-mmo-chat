@@ -1,7 +1,10 @@
 package messaging
 
-import "fmt"
+import (
+	"chat/api/types"
+	"log"
+)
 
-func Send(v ...interface{}) {
-	fmt.Printf("Got message: %v\n", v)
+func Send(message types.MessageInput) {
+	log.Printf("Got message: %+v", message)
 }
