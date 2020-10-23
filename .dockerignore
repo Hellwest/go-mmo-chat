@@ -1,0 +1,8 @@
+*
+
+!go.mod
+!main.go
+!api
+!cmd
+!pkg
+!storage
