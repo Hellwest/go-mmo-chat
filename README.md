@@ -6,7 +6,7 @@
 * Direct messaging
 * Every room corresponds to some region
 * You can only chat in the current room
-* Websockets
+* Message transmission via UDP socket
 
 ## Server integration
 
