@@ -4,14 +4,17 @@ import (
 	"chat/api/inputs"
 	"chat/api/types"
 	"chat/pkg/storage"
-	"log"
+	"strings"
 	"time"
 )
 
-func SendMessage(input inputs.SendMessage) []types.Message {
-	log.Printf("Got message: %+v", input)
+func GetMessages(filter inputs.GetMessagesFilter) []types.Message {
+	return storage.GetMessages(filter)
+}
+
+func SendMessage(input inputs.SendMessageInput) []types.Message {
 	var message types.Message = types.Message{
-		Room: input.Room,
+		Room: strings.ToLower(input.Room),
 		Time: time.Now().UTC().Format(time.RFC3339),
 		Text: input.Text,
 	}
