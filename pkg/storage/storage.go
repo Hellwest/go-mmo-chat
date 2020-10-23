@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"chat/api/inputs"
 	"chat/api/types"
 	"fmt"
 	"log"
@@ -8,6 +9,26 @@ import (
 )
 
 var messages []types.Message
+
+func GetMessages(filter inputs.GetMessagesFilter) []types.Message {
+	fmt.Printf("Filter: %+v\n", filter)
+	room := filter.Room
+
+	if room == "" {
+		var emptyArray []types.Message
+		return emptyArray
+	}
+
+	var filteredMessages []types.Message
+
+	for _, message := range messages {
+		if message.Room == room {
+			filteredMessages = append(filteredMessages, message)
+		}
+	}
+
+	return filteredMessages
+}
 
 func SaveMessage(message types.Message) []types.Message {
 	messages = append(messages, message)
