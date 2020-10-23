@@ -20,12 +20,12 @@ func SaveMessage(message types.Message) []types.Message {
 }
 
 func logMessageToFile(message types.Message) {
-	f, err := os.OpenFile("msg.log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	file, err := os.OpenFile("msg.log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
 		log.Println(err)
 	}
-	defer f.Close()
+	defer file.Close()
 
-	logger := log.New(f, "", log.LstdFlags)
-	logger.Println(message.Text)
+	logger := log.New(file, "", 0)
+	logger.Printf("%+v", message)
 }

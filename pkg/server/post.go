@@ -27,6 +27,7 @@ func sendMessage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	input := inputs.SendMessage{
+		Room: r.PostForm.Get("Room"),
 		Text: r.PostForm.Get("Text"),
 	}
 
