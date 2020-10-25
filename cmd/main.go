@@ -1,7 +1,11 @@
 package cmd
 
-import "chat/pkg/server"
+import (
+	"chat/examples"
+	"chat/pkg/server"
+)
 
 func Bootstrap() {
-	server.Run()
+	go server.RunUdp()
+	examples.RunUdpClient()
 }
