@@ -5,13 +5,12 @@ import (
 	"encoding/binary"
 	"fmt"
 	"net"
-	"strings"
 )
 
-const protocolIdBytes = 8
-const commandIdBytes = 4
-const packetIdBytes = 2
-const crcBytes = 4
+const protocolIdBytes int = 8
+const commandIdBytes int = 4
+const packetIdBytes int = 2
+const crcBytes int = 4
 
 func RunUdp() {
 	server, err := net.ResolveUDPAddr(network, port)
@@ -38,30 +37,26 @@ func RunUdp() {
 			return
 		}
 
-		var payload []byte = purifyPayload(buffer.Bytes())
+		payload := buffer.Bytes()
 
-		if strings.TrimSpace(buffer.String()) == "STOP" { // FIXME: Extract body from payload
+		// TODO: Extract message fields
+		body := payload[protocolIdBytes+commandIdBytes+packetIdBytes : len(payload)-crcBytes]
+		fmt.Printf("Body: %s\n", string(body))
+		// var protocolId = payload[:protocolIdBytes]
+		// var commandId = payload[protocolIdBytes : protocolIdBytes+commandIdBytes]
+		// var packetId = payload[protocolIdBytes+commandIdBytes : protocolIdBytes+commandIdBytes+packetIdBytes]
+		// var crc = payload[len(payload)-crcBytes:]
+
+		if string(body) == "STOP" {
 			fmt.Println("Exiting UDP server!")
 			return
 		}
 
-		reply := make([]byte, len(payload))
-		copy(reply, payload)
+		reply := payload
 		_, err = connection.WriteToUDP(reply, addr)
 		if err != nil {
 			fmt.Println(err)
 			return
 		}
 	}
-}
-
-func purifyPayload(bytes []byte) []byte {
-	if string(bytes[:1]) == "{" {
-		bytes = bytes[1:]
-	}
-	if string(bytes[len(bytes)-1:]) == "}" {
-		bytes = bytes[:len(bytes)-1]
-	}
-
-	return bytes
 }

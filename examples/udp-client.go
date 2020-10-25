@@ -27,37 +27,41 @@ func RunUdpClient() {
 	for {
 		reader := bufio.NewReader(os.Stdin)
 		fmt.Print(">> ")
-		body, err := reader.ReadString('\n')
+		input, err := reader.ReadString('\n')
 		if err != nil {
 			fmt.Println(err)
 			return
 		}
 
-		bodyBytesWithNewLine := []byte(body)
-		bodyBytes := bodyBytesWithNewLine[:len(bodyBytesWithNewLine)-1]
+		input = input[:len(input)-1] // trim newline
 
-		packet := types.UDPPacket{
-			ProtocolId: [8]byte{1, 1, 1, 1},
-			CommandId:  [4]byte{1, 1},
-			PacketId:   [2]byte{1},
-			Body:       bodyBytes,
-			Crc:        [4]byte{1, 1},
+		p := types.UDPPacket{
+			ProtocolId: [8]byte{'t', 'e', 's', 't'},
+			CommandId:  [4]byte{'i', 'd'},
+			PacketId:   [2]byte{'1'},
+			Body:       []byte(input),
+			Crc:        [4]byte{'o', 'n', 'e'},
 		}
 
-		byteObject := []byte(fmt.Sprintf("%v", packet)) // Object with '{}'
-		bytePacket := byteObject[1 : len(byteObject)-1] // Object without '{}' (pure payload) - May be omitted because server also strips the brackets
+		var packet []byte
+		packet = append(packet, p.ProtocolId[:]...)
+		packet = append(packet, p.CommandId[:]...)
+		packet = append(packet, p.PacketId[:]...)
+		packet = append(packet, p.Body[:]...)
+		packet = append(packet, p.Crc[:]...)
+
+		fmt.Printf("Packet in binary view: %b\n", packet[:])
+		fmt.Printf("Packet in string view: %s\n", string(packet[:]))
 
 		buffer := &bytes.Buffer{}
-		err = binary.Write(buffer, binary.LittleEndian, bytePacket)
+		err = binary.Write(buffer, binary.LittleEndian, packet)
 		if err != nil {
 			fmt.Printf("%v", err)
 			return
 		}
 
-		fmt.Printf("Client entered: %b\n", buffer.Bytes())
-
-		_, err = client.Write(buffer.Bytes()) // FIXME: Extract body from payload
-		if body == "STOP" {
+		_, err = client.Write(buffer.Bytes())
+		if input == "STOP" {
 			fmt.Println("Exiting UDP client!")
 			return
 		}
@@ -67,12 +71,11 @@ func RunUdpClient() {
 			return
 		}
 
-		// TODO: Test if buffer is being overwritten after reading from UDP
-		bytesNumber, _, err := client.ReadFromUDP(buffer.Bytes())
+		_, _, err = client.ReadFromUDP(buffer.Bytes())
 		if err != nil {
 			fmt.Println(err)
 			return
 		}
-		fmt.Printf("Received reply: %b\n", buffer.Bytes()[:bytesNumber])
+		fmt.Printf("Client received packet: %s\n", buffer.String())
 	}
 }

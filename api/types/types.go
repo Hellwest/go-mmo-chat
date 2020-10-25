@@ -1,9 +1,9 @@
 package types
 
-const ProtocolIdSize = 8
-const CommandIdSize = 4
-const PacketIdSize = 2
-const CrcSize = 4
+const ProtocolIdSize int = 8
+const CommandIdSize int = 4
+const PacketIdSize int = 2
+const CrcSize int = 4
 
 type Message struct {
 	Room string
