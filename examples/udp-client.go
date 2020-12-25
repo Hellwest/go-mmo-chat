@@ -35,13 +35,13 @@ func RunUdpClient() {
 
 		input = input[:len(input)-1] // trim newline
 
-		p := types.UDPPacket{
-			ProtocolId: [8]byte{'t', 'e', 's', 't'},
-			CommandId:  [4]byte{'i', 'd'},
-			PacketId:   [2]byte{'1'},
-			Body:       []byte(input),
-			Crc:        [4]byte{'o', 'n', 'e'},
-		}
+		p := types.NewUDPPacket(
+			[8]byte{'c', 'h', 'a', 't'},
+			[4]byte{'s', 'e', 'n', 'd'},
+			[2]byte{'1'},
+			[]byte(input),
+			[4]byte{'o', 'n', 'e'},
+		)
 
 		var packet []byte
 		packet = append(packet, p.ProtocolId[:]...)
@@ -71,11 +71,20 @@ func RunUdpClient() {
 			return
 		}
 
-		_, _, err = client.ReadFromUDP(buffer.Bytes())
+		// responseBuffer := &bytes.Buffer{}
+		var respHolder []byte = make([]byte, 8192)
+		// fmt.Printf("Type (%T): %v\n", buffer, buffer)
+		bytesRead, _, err := client.ReadFromUDP(respHolder)
 		if err != nil {
 			fmt.Println(err)
 			return
 		}
-		fmt.Printf("Client received packet: %s\n", buffer.String())
+		responseBuffer := &bytes.Buffer{}
+		var response []byte = respHolder[:bytesRead]
+		err = binary.Write(responseBuffer, binary.LittleEndian, response)
+		if err != nil {
+			return
+		}
+		fmt.Printf("Client received packet: %s\n", string(responseBuffer.Bytes()))
 	}
 }

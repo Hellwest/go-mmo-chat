@@ -13,10 +13,10 @@ func GetMessages(filter inputs.GetMessagesFilter) []types.Message {
 }
 
 func SendMessage(input inputs.SendMessageInput) []types.Message {
-	var message types.Message = types.Message{
-		Room: strings.ToLower(input.Room),
-		Time: time.Now().UTC().Format(time.RFC3339),
-		Text: input.Text,
-	}
+	var message types.Message = types.NewMessage(
+		strings.ToLower(input.Room),
+		time.Now().UTC().Format(time.RFC3339),
+		input.Text,
+	)
 	return storage.SaveMessage(message)
 }

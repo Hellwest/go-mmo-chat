@@ -26,10 +26,10 @@ func sendMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	input := inputs.SendMessageInput{
-		Room: r.PostForm.Get("room"),
-		Text: r.PostForm.Get("text"),
-	}
+	input := inputs.NewSendMessageInput(
+		r.PostForm.Get("room"),
+		r.PostForm.Get("text"),
+	)
 
 	fmt.Fprintf(w, "%+v", messaging.SendMessage(input))
 }
