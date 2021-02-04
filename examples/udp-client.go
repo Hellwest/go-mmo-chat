@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"sync"
 )
 
 const network string = "udp4" // UDP IPv4-only
@@ -15,7 +16,13 @@ const host string = "localhost"
 const port string = ":3940"
 const address string = host + port
 
-func RunUdpClient() {
+const protocolIdBytes byte = 8
+const commandIdBytes byte = 4
+const packetIdBytes byte = 2
+const bodyBytes byte = 128
+const crcBytes byte = 4
+
+func RunUdpClient(wg *sync.WaitGroup) {
 	server, _ := net.ResolveUDPAddr(network, address)
 	client, err := net.DialUDP(network, nil, server)
 	if err != nil {
@@ -25,33 +32,45 @@ func RunUdpClient() {
 	defer client.Close()
 
 	for {
-		reader := bufio.NewReader(os.Stdin)
-		fmt.Print(">> ")
-		input, err := reader.ReadString('\n')
+		commandReader := bufio.NewReader(os.Stdin)
+		fmt.Print("Command: ")
+		commandInput, err := commandReader.ReadBytes('\n')
+		if err != nil {
+			fmt.Println(err)
+			return
+		}
+		commandInput = commandInput[:len(commandInput)-1] // trim newline
+
+		var commandId [4]byte
+		copy(commandId[:], commandInput[:])
+
+		bodyReader := bufio.NewReader(os.Stdin)
+		fmt.Print("Body: ")
+		bodyInput, err := bodyReader.ReadBytes('\n')
 		if err != nil {
 			fmt.Println(err)
 			return
 		}
 
-		input = input[:len(input)-1] // trim newline
+		bodyInput = bodyInput[:len(bodyInput)-1] // trim newline
 
 		p := types.UDPPacket{
 			ProtocolId: [8]byte{'t', 'e', 's', 't'},
-			CommandId:  [4]byte{'i', 'd'},
+			CommandId:  commandId,
 			PacketId:   [2]byte{'1'},
-			Body:       []byte(input),
+			Body:       bodyInput,
 			Crc:        [4]byte{'o', 'n', 'e'},
 		}
 
-		var packet []byte
-		packet = append(packet, p.ProtocolId[:]...)
-		packet = append(packet, p.CommandId[:]...)
-		packet = append(packet, p.PacketId[:]...)
-		packet = append(packet, p.Body[:]...)
-		packet = append(packet, p.Crc[:]...)
+		var packet []byte = make([]byte, protocolIdBytes+commandIdBytes+packetIdBytes+bodyBytes+crcBytes)
+		copy(packet[:protocolIdBytes], p.ProtocolId[:])
+		copy(packet[protocolIdBytes:protocolIdBytes+commandIdBytes], p.CommandId[:])
+		copy(packet[protocolIdBytes+commandIdBytes:protocolIdBytes+commandIdBytes+packetIdBytes], p.PacketId[:])
+		copy(packet[protocolIdBytes+commandIdBytes+packetIdBytes:protocolIdBytes+commandIdBytes+packetIdBytes+bodyBytes], p.Body[:])
+		copy(packet[protocolIdBytes+commandIdBytes+packetIdBytes+bodyBytes:], p.Crc[:])
 
-		fmt.Printf("Packet in binary view: %b\n", packet[:])
-		fmt.Printf("Packet in string view: %s\n", string(packet[:]))
+		// fmt.Printf("Packet in binary view: %b\n", packet[:])
+		// fmt.Printf("Packet in string view: %s\n", string(packet[:]))
 
 		buffer := &bytes.Buffer{}
 		err = binary.Write(buffer, binary.LittleEndian, packet)
@@ -61,8 +80,9 @@ func RunUdpClient() {
 		}
 
 		_, err = client.Write(buffer.Bytes())
-		if input == "STOP" {
+		if string(commandInput) == "STOP" {
 			fmt.Println("Exiting UDP client!")
+			wg.Done()
 			return
 		}
 

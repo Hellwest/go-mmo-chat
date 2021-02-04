@@ -8,7 +8,7 @@ import (
 	"os"
 )
 
-var messages []types.Message
+var messages []types.Message = []types.Message{{Room: "asd", Text: "Ezendar"}}
 
 func GetMessages(filter inputs.GetMessagesFilter) []types.Message {
 	fmt.Printf("Filter: %+v\n", filter)
