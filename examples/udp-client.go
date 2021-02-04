@@ -96,6 +96,6 @@ func RunUdpClient(wg *sync.WaitGroup) {
 			fmt.Println(err)
 			return
 		}
-		fmt.Printf("Client received packet: %s\n", buffer.String())
+		fmt.Printf("Client received packet: %s\n\n", buffer.String())
 	}
 }

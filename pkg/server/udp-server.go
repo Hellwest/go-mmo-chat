@@ -67,6 +67,9 @@ func RunUdp(wg *sync.WaitGroup) {
 
 		case "get":
 			body = getChatMessages(body)
+
+		case "send":
+			body = sendChatMessage(body)
 		}
 
 		var reply []byte = make([]byte, protocolIdBytes+commandIdBytes+packetIdBytes+bodyBytes+crcBytes)
@@ -96,8 +99,28 @@ func getChatMessages(body []byte) []byte {
 	for _, message := range messages {
 		err := binary.Write(someResult, binary.LittleEndian, convertResponseToBytes(message))
 		if err != nil {
-			fmt.Printf("Error formating a response: %v\n", err)
+			fmt.Printf("Error formatting a response: %v\n", err)
 			return make([]byte, 0)
+		}
+	}
+
+	return someResult.Bytes()
+}
+
+func sendChatMessage(body []byte) []byte {
+	input := inputs.SendMessageInput{
+		Room: string(body[:3]),
+		Text: string(body[3:]),
+	}
+
+	messages := messaging.SendMessage(input)
+
+	someResult := &bytes.Buffer{}
+
+	for _, message := range messages {
+		err := binary.Write(someResult, binary.LittleEndian, convertResponseToBytes(message))
+		if err != nil {
+			fmt.Printf("Error formatting a response: %v\n", err)
 		}
 	}
 
