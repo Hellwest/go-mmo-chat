@@ -14,8 +14,9 @@ import (
 const protocolIdBytes byte = 8
 const commandIdBytes byte = 4
 const packetIdBytes byte = 2
-const bodyBytes byte = 128
+const bodyBytes byte = 237
 const crcBytes byte = 4
+const packetSize byte = protocolIdBytes + commandIdBytes + packetIdBytes + bodyBytes + crcBytes
 
 func RunUdp(wg *sync.WaitGroup) {
 	server, err := net.ResolveUDPAddr(network, port)
@@ -32,7 +33,7 @@ func RunUdp(wg *sync.WaitGroup) {
 	defer connection.Close()
 
 	for {
-		var input []byte = make([]byte, protocolIdBytes+commandIdBytes+packetIdBytes+bodyBytes+crcBytes)
+		var input []byte = make([]byte, packetSize)
 		bytesRead, addr, err := connection.ReadFromUDP(input)
 		if err != nil {
 			fmt.Printf("Err: %v", err)
@@ -47,17 +48,27 @@ func RunUdp(wg *sync.WaitGroup) {
 		}
 
 		payload := buffer.Bytes()
+		packetBodySize := byte(len(payload)) - protocolIdBytes - commandIdBytes - packetIdBytes - crcBytes
+		packetProtocolIdEnd := protocolIdBytes
+		packetCommandIdEnd := packetProtocolIdEnd + commandIdBytes
+		packetPacketIdEnd := packetCommandIdEnd + packetIdBytes
+		packetBodyEnd := byte(len(payload)) - crcBytes
 
-		protocolId := payload[:protocolIdBytes]
-		commandId := payload[protocolIdBytes : protocolIdBytes+commandIdBytes]
-		packetId := payload[protocolIdBytes+commandIdBytes : protocolIdBytes+commandIdBytes+packetIdBytes]
-		body := payload[protocolIdBytes+commandIdBytes+packetIdBytes : protocolIdBytes+commandIdBytes+packetIdBytes+bodyBytes]
-		crc := payload[protocolIdBytes+commandIdBytes+packetIdBytes+bodyBytes:]
+		protocolId := payload[:packetProtocolIdEnd]
+		commandId := payload[packetProtocolIdEnd : packetProtocolIdEnd+commandIdBytes]
+		packetId := payload[packetCommandIdEnd : packetCommandIdEnd+packetIdBytes]
+		body := payload[packetPacketIdEnd : packetPacketIdEnd+packetBodySize]
+		crc := payload[packetBodyEnd:]
+		// fmt.Printf("ProtocolId: %s\n", string(protocolId))
+		// fmt.Printf("CommandId: %s\n", string(commandId))
+		// fmt.Printf("packetId: %s\n", string(packetId))
+		// fmt.Printf("Body: %s\n", string(body))
+		// fmt.Printf("Crc: %s\n", string(crc))
 
 		commandId = bytes.TrimRight(commandId, "\000") // Trim empty bytes from [4]byte commandId
 		theCommand := string(commandId)
 
-		body = bytes.TrimRight(body, "\000") // Trim empty bytes from [4]byte body
+		body = bytes.TrimRight(body, "\000") // Trim empty bytes from []byte body
 
 		switch theCommand {
 		case "STOP":
@@ -72,59 +83,62 @@ func RunUdp(wg *sync.WaitGroup) {
 			body = sendChatMessage(body)
 		}
 
-		var reply []byte = make([]byte, protocolIdBytes+commandIdBytes+packetIdBytes+bodyBytes+crcBytes)
-		copy(reply[:protocolIdBytes], protocolId[:])
-		copy(reply[protocolIdBytes:protocolIdBytes+commandIdBytes], commandId[:])
-		copy(reply[protocolIdBytes+commandIdBytes:protocolIdBytes+commandIdBytes+packetIdBytes], packetId[:])
-		copy(reply[protocolIdBytes+commandIdBytes+packetIdBytes:protocolIdBytes+commandIdBytes+packetIdBytes+bodyBytes], body[:])
-		copy(reply[protocolIdBytes+commandIdBytes+packetIdBytes+bodyBytes:], crc[:])
+		packetBodySize = byte(len(body))
+		packetBodyEnd = packetPacketIdEnd + packetBodySize
 
-		_, err = connection.WriteToUDP(reply, addr)
+		var response []byte = make([]byte, protocolIdBytes+commandIdBytes+packetIdBytes+bodyBytes+crcBytes)
+		copy(response[:packetProtocolIdEnd], protocolId)
+		copy(response[packetProtocolIdEnd:packetProtocolIdEnd+commandIdBytes], commandId)
+		copy(response[packetCommandIdEnd:packetCommandIdEnd+packetIdBytes], packetId)
+		copy(response[packetPacketIdEnd:packetPacketIdEnd+packetBodySize], body)
+		copy(response[packetBodyEnd:], crc)
+
+		fmt.Printf("Sending response: %s\n", string(response))
+
+		wroteBytes, err := connection.WriteToUDP(response, addr)
 		if err != nil {
 			fmt.Println(err)
 			return
 		}
+		fmt.Printf("Wrote %d bytes\n", wroteBytes)
 	}
 }
 
 func getChatMessages(body []byte) []byte {
 	filter := inputs.GetMessagesFilter{
-		Room: string(body[:]),
+		Room: string(body),
 	}
 
 	messages := messaging.GetMessages(filter)
 
-	someResult := &bytes.Buffer{}
+	response := &bytes.Buffer{}
 
 	for _, message := range messages {
-		err := binary.Write(someResult, binary.LittleEndian, convertResponseToBytes(message))
+		err := binary.Write(response, binary.LittleEndian, convertResponseToBytes(message))
 		if err != nil {
 			fmt.Printf("Error formatting a response: %v\n", err)
 			return make([]byte, 0)
 		}
 	}
 
-	return someResult.Bytes()
+	return response.Bytes()
 }
 
 func sendChatMessage(body []byte) []byte {
-	input := inputs.SendMessageInput{
-		Room: string(body[:3]),
-		Text: string(body[3:]),
-	}
+	input := parseInput(body)
 
 	messages := messaging.SendMessage(input)
 
-	someResult := &bytes.Buffer{}
+	response := &bytes.Buffer{}
 
 	for _, message := range messages {
-		err := binary.Write(someResult, binary.LittleEndian, convertResponseToBytes(message))
+		err := binary.Write(response, binary.LittleEndian, convertResponseToBytes(message))
 		if err != nil {
 			fmt.Printf("Error formatting a response: %v\n", err)
 		}
 	}
 
-	return someResult.Bytes()
+	return response.Bytes()
 }
 
 func convertResponseToBytes(r types.Message) []byte {
@@ -136,4 +150,14 @@ func convertResponseToBytes(r types.Message) []byte {
 	}
 
 	return responseBuffer.Bytes()
+}
+
+func parseInput(body []byte) inputs.SendMessageInput {
+	var roomNameLength int = int(body[0] - '0')
+	var roomName string = string(body[1 : 1+roomNameLength])
+
+	var messageLength int = int(body[1+roomNameLength] - '0')
+	var message string = string(body[1+roomNameLength+1 : 1+roomNameLength+1+messageLength])
+
+	return inputs.SendMessageInput{Room: roomName, Text: message}
 }

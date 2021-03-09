@@ -62,15 +62,17 @@ func RunUdpClient(wg *sync.WaitGroup) {
 			Crc:        [4]byte{'o', 'n', 'e'},
 		}
 
-		var packet []byte = make([]byte, protocolIdBytes+commandIdBytes+packetIdBytes+bodyBytes+crcBytes)
+		bodySize := byte(len(bodyInput))
+
+		var packet []byte = make([]byte, protocolIdBytes+commandIdBytes+packetIdBytes+bodySize+crcBytes)
 		copy(packet[:protocolIdBytes], p.ProtocolId[:])
 		copy(packet[protocolIdBytes:protocolIdBytes+commandIdBytes], p.CommandId[:])
 		copy(packet[protocolIdBytes+commandIdBytes:protocolIdBytes+commandIdBytes+packetIdBytes], p.PacketId[:])
-		copy(packet[protocolIdBytes+commandIdBytes+packetIdBytes:protocolIdBytes+commandIdBytes+packetIdBytes+bodyBytes], p.Body[:])
-		copy(packet[protocolIdBytes+commandIdBytes+packetIdBytes+bodyBytes:], p.Crc[:])
+		copy(packet[protocolIdBytes+commandIdBytes+packetIdBytes:protocolIdBytes+commandIdBytes+packetIdBytes+bodySize], p.Body[:])
+		copy(packet[protocolIdBytes+commandIdBytes+packetIdBytes+bodySize:], p.Crc[:])
 
-		// fmt.Printf("Packet in binary view: %b\n", packet[:])
-		// fmt.Printf("Packet in string view: %s\n", string(packet[:]))
+		// fmt.Printf("Packet in binary view: %b\n", packet)
+		// fmt.Printf("Packet in string view: %s\n", string(packet))
 
 		buffer := &bytes.Buffer{}
 		err = binary.Write(buffer, binary.LittleEndian, packet)
