@@ -6,17 +6,17 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"time"
 )
 
-var messages []types.Message
+var messages []types.Message = []types.Message{{Room: "eredar", Time: time.Now().UTC().Format(time.RFC3339), Text: "asd"}}
 
 func GetMessages(filter inputs.GetMessagesFilter) []types.Message {
 	fmt.Printf("Filter: %+v\n", filter)
 	room := filter.Room
 
 	if room == "" {
-		var emptyArray []types.Message
-		return emptyArray
+		return []types.Message{}
 	}
 
 	var filteredMessages []types.Message
