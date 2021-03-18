@@ -1,10 +1,10 @@
-FROM golang:1.16-alpine
+FROM golang:1.16.2-alpine
 
 WORKDIR /app
 
 COPY . /app
 
-EXPOSE 5000
+EXPOSE 3940/udp
 
 RUN go install
 

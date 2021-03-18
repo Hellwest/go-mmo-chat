@@ -7,5 +7,5 @@ services:
       dockerfile: Dockerfile
     container_name: chat
     ports:
-      - "5000:5000"
+      - "3940:3940/udp"
     

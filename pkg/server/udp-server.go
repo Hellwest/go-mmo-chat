@@ -11,6 +11,9 @@ import (
 	"sync"
 )
 
+const network string = "udp4" // UDP IPv4-only
+const port string = ":3940"
+
 const protocolIdBytes byte = 8
 const commandIdBytes byte = 4
 const packetIdBytes byte = 2
