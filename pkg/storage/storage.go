@@ -6,14 +6,17 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 	"time"
 )
 
-var messages []types.Message = []types.Message{{Room: "eredar", Time: time.Now().UTC().Format(time.RFC3339), Text: "asd"}}
+var defaultSenderName string = "Anonymous"
+var messages []types.Message = []types.Message{{Id: 1, SenderName: defaultSenderName, Room: "eredar", Time: time.Now().UTC().Format(time.RFC3339), Text: "asd"}}
+var idSequence uint = uint(len(messages))
 
 func GetMessages(filter inputs.GetMessagesFilter) []types.Message {
 	fmt.Printf("Filter: %+v\n", filter)
-	room := filter.Room
+	room := strings.ToLower(filter.Room)
 
 	if room == "" {
 		return []types.Message{}
@@ -30,14 +33,18 @@ func GetMessages(filter inputs.GetMessagesFilter) []types.Message {
 	return filteredMessages
 }
 
-func SaveMessage(message types.Message) []types.Message {
+func SaveMessage(message types.Message) types.Message {
+	idSequence++
+	message.Id = idSequence
+	message.SenderName = defaultSenderName
+
 	messages = append(messages, message)
 
-	fmt.Printf("In memory: %+v\n", messages)
+	fmt.Printf("Current chat content: %+v\n", messages)
 
 	logMessageToFile(message)
 
-	return messages
+	return message
 }
 
 func logMessageToFile(message types.Message) {
