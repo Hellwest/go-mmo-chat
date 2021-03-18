@@ -111,37 +111,32 @@ func getChatMessages(body []byte) []byte {
 
 	messages := messaging.GetMessages(filter)
 
-	response := &bytes.Buffer{}
-
-	for _, message := range messages {
-		err := binary.Write(response, binary.LittleEndian, convertResponseToBytes(message))
-		if err != nil {
-			fmt.Printf("Error formatting a response: %v\n", err)
-			return make([]byte, 0)
-		}
-	}
-
-	return response.Bytes()
+	return getMessagesBytes(messages)
 }
 
 func sendChatMessage(body []byte) []byte {
-	input := parseInput(body)
+	input := parseSendMessageInput(body)
 
-	messages := messaging.SendMessage(input)
+	messagePayload := messaging.SendMessage(input)
 
-	response := &bytes.Buffer{}
+	return convertResponseToBytes(messagePayload)
+}
+
+func getMessagesBytes(messages []types.Message) []byte {
+	responseBuffer := &bytes.Buffer{}
 
 	for _, message := range messages {
-		err := binary.Write(response, binary.LittleEndian, convertResponseToBytes(message))
+		err := binary.Write(responseBuffer, binary.LittleEndian, convertResponseToBytes(message))
+
 		if err != nil {
-			fmt.Printf("Error formatting a response: %v\n", err)
+			fmt.Printf("Error occurred: %s\n", err)
 		}
 	}
 
-	return response.Bytes()
+	return responseBuffer.Bytes()
 }
 
-func convertResponseToBytes(r types.Message) []byte {
+func convertResponseToBytes(r interface{}) []byte {
 	responseBuffer := &bytes.Buffer{}
 	err := binary.Write(responseBuffer, binary.LittleEndian, []byte(fmt.Sprintf("%+v", r)))
 
@@ -152,11 +147,11 @@ func convertResponseToBytes(r types.Message) []byte {
 	return responseBuffer.Bytes()
 }
 
-func parseInput(body []byte) inputs.SendMessageInput {
-	var roomNameLength int = int(body[0] - '0')
+func parseSendMessageInput(body []byte) inputs.SendMessageInput {
+	var roomNameLength int = int(body[0])
 	var roomName string = string(body[1 : 1+roomNameLength])
 
-	var messageLength int = int(body[1+roomNameLength] - '0')
+	var messageLength int = int(body[1+roomNameLength])
 	var message string = string(body[1+roomNameLength+1 : 1+roomNameLength+1+messageLength])
 
 	return inputs.SendMessageInput{Room: roomName, Text: message}

@@ -54,6 +54,9 @@ func RunUdpClient(wg *sync.WaitGroup) {
 
 		bodyInput = bodyInput[:len(bodyInput)-1] // trim newline
 
+		// can't input numbers as bytes from keyboard
+		bodyInput = []byte{6, 'e', 'r', 'e', 'd', 'a', 'r', 50, 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a'}
+
 		p := types.UDPPacket{
 			ProtocolId: [8]byte{'t', 'e', 's', 't'},
 			CommandId:  commandId,
@@ -62,7 +65,8 @@ func RunUdpClient(wg *sync.WaitGroup) {
 			Crc:        [4]byte{'o', 'n', 'e'},
 		}
 
-		bodySize := byte(len(bodyInput))
+		// so that response doesn't get trimmed midway
+		bodySize := byte(237) // byte(len(bodyInput))
 
 		var packet []byte = make([]byte, protocolIdBytes+commandIdBytes+packetIdBytes+bodySize+crcBytes)
 		copy(packet[:protocolIdBytes], p.ProtocolId[:])
