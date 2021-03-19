@@ -79,8 +79,7 @@ func RunUdpClient(wg *sync.WaitGroup) {
 		// fmt.Printf("Packet in string view: %s\n", string(packet))
 
 		buffer := &bytes.Buffer{}
-		err = binary.Write(buffer, binary.LittleEndian, packet)
-		if err != nil {
+		if err = binary.Write(buffer, binary.LittleEndian, packet); err != nil {
 			fmt.Printf("%v", err)
 			return
 		}

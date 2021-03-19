@@ -44,8 +44,7 @@ func RunUdp(wg *sync.WaitGroup) {
 		}
 
 		buffer := &bytes.Buffer{}
-		err = binary.Write(buffer, binary.LittleEndian, input[:bytesRead])
-		if err != nil {
+		if err = binary.Write(buffer, binary.LittleEndian, input[:bytesRead]); err != nil {
 			fmt.Printf("Err: %v", err)
 			return
 		}
@@ -129,9 +128,7 @@ func getMessagesBytes(messages []types.Message) []byte {
 	responseBuffer := &bytes.Buffer{}
 
 	for _, message := range messages {
-		err := binary.Write(responseBuffer, binary.LittleEndian, convertResponseToBytes(message))
-
-		if err != nil {
+		if err := binary.Write(responseBuffer, binary.LittleEndian, convertResponseToBytes(message)); err != nil {
 			fmt.Printf("Error occurred: %s\n", err)
 		}
 	}
@@ -141,9 +138,7 @@ func getMessagesBytes(messages []types.Message) []byte {
 
 func convertResponseToBytes(r interface{}) []byte {
 	responseBuffer := &bytes.Buffer{}
-	err := binary.Write(responseBuffer, binary.LittleEndian, []byte(fmt.Sprintf("%+v", r)))
-
-	if err != nil {
+	if err := binary.Write(responseBuffer, binary.LittleEndian, []byte(fmt.Sprintf("%+v", r))); err != nil {
 		fmt.Printf("Error occurred: %s\n", err)
 	}
 
